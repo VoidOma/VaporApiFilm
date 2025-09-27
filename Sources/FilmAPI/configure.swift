@@ -1,27 +1,26 @@
-import NIOSSL
-import Fluent
-import FluentPostgresDriver
-import Leaf
 import Vapor
+import Fluent
+import FluentSQLiteDriver
+import Leaf
 
-// configures your application
-public func configure(_ app: Application) async throws {
-    // uncomment to serve files from /Public folder
-    // app.middleware.use(FileMiddleware(publicDirectory: app.directory.publicDirectory))
+public func configure(_ app: Application) throws {
+    // Logging
+    app.logger.logLevel = .debug
 
-    app.databases.use(DatabaseConfigurationFactory.postgres(configuration: .init(
-        hostname: Environment.get("DATABASE_HOST") ?? "localhost",
-        port: Environment.get("DATABASE_PORT").flatMap(Int.init(_:)) ?? SQLPostgresConfiguration.ianaPortNumber,
-        username: Environment.get("DATABASE_USERNAME") ?? "vapor_username",
-        password: Environment.get("DATABASE_PASSWORD") ?? "vapor_password",
-        database: Environment.get("DATABASE_NAME") ?? "vapor_database",
-        tls: .prefer(try .init(configuration: .clientDefault)))
-    ), as: .psql)
+    // SQLite
+    app.databases.use(.sqlite(.file("filmdb.sqlite")), as: .sqlite)
 
-    app.migrations.add(CreateTodo())
+    // Migrations
+    app.migrations.add(CreateFilm())
 
+    // Exécuter les migrations automatiquement au démarrage
+    try app.autoMigrate().wait()
+
+    // Leaf
     app.views.use(.leaf)
+    // Dans configure.swift, ajoute avant routes(app)
+    app.http.server.configuration.port = 8080
 
-    // register routes
+    // Routes
     try routes(app)
 }
